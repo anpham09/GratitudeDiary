@@ -136,6 +136,7 @@
     transition: transform .1s ease, box-shadow .1s ease;
   }
   .save-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #C2436F; }
+  .save-btn:disabled { opacity: .6; cursor: default; }
   .saved-note { text-align: center; font-weight: 700; color: #7FB069; margin-top: 12px; min-height: 1.2em; }
   .month-title {
     font-family: 'Gaegu', cursive;
@@ -202,7 +203,7 @@
       <div class="slot"><span class="num">5</span><input type="text" autocomplete="off"></div>
     </div>
     <button class="save-btn" id="save-btn">Save today's page</button>
-    <div class="saved-note" id="saved-note"></div>
+    <div class="saved-note" id="saved-note">loading your diary…</div>
   </section>
 
   <!-- Flip back view -->
@@ -210,24 +211,39 @@
     <div id="flip-list"></div>
   </section>
 
-  <footer>your pages are saved in this browser, just for you</footer>
+  <footer>your pages sync across all your devices</footer>
 </div>
 
-<script>
-  const KEY = 'gratitudeDiary';
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+  import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot }
+    from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyB6P9HdRG6gFt_qS9MjrSN-1hOvO8I3qnE",
+    authDomain: "gratitude-diary-ce8a8.firebaseapp.com",
+    projectId: "gratitude-diary-ce8a8",
+    storageBucket: "gratitude-diary-ce8a8.firebasestorage.app",
+    messagingSenderId: "635084089594",
+    appId: "1:635084089594:web:14f8874a3f340ce1acc143"
+  };
+  const WRITE_KEY = '4fc42461da79684eea5db27c';
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const daysRef = collection(db, 'days');
+
   const inputs = Array.from(document.querySelectorAll('#slots input'));
   const ringProg = document.getElementById('ring-prog');
   const ringText = document.getElementById('ring-text');
   const ringMsg = document.getElementById('ring-msg');
   const savedNote = document.getElementById('saved-note');
+  const saveBtn = document.getElementById('save-btn');
   const CIRC = 188.5;
   let editingDate = todayKey();
-
-  function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
-    catch (e) { return {}; }
-  }
-  function store(data) { localStorage.setItem(KEY, JSON.stringify(data)); }
+  let data = {};
+  let dirty = false;
+  let loaded = false;
 
   function pad(n) { return String(n).padStart(2, '0'); }
   function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -259,10 +275,10 @@
     ringMsg.textContent = msgs[n];
   }
 
-  function calcStreak(data) {
+  function calcStreak() {
     let streak = 0;
     const d = new Date();
-    if (!data[keyOf(d)]) d.setDate(d.getDate() - 1); // today not saved yet: start from yesterday
+    if (!data[keyOf(d)]) d.setDate(d.getDate() - 1);
     while (data[keyOf(d)] && data[keyOf(d)].some(s => s.trim() !== '')) {
       streak++;
       d.setDate(d.getDate() - 1);
@@ -270,40 +286,50 @@
     return streak;
   }
 
-  function openEditor(dateKey) {
-    editingDate = dateKey;
-    const data = load();
-    const entries = data[dateKey] || ['', '', '', '', ''];
-    inputs.forEach((inp, i) => { inp.value = entries[i] || ''; });
-    document.getElementById('editor-date').textContent = prettyDate(dateKey);
-    const streak = calcStreak(data);
+  function updateStreakLine() {
+    const streak = calcStreak();
     document.getElementById('streak-line').textContent =
       streak > 0 ? '★ ' + streak + '-day streak ★' : 'start your streak today!';
-    document.getElementById('save-btn').textContent =
-      dateKey === todayKey() ? "Save today's page" : 'Save changes';
-    savedNote.textContent = '';
+  }
+
+  function fillEditor() {
+    const entries = data[editingDate] || ['', '', '', '', ''];
+    inputs.forEach((inp, i) => { inp.value = entries[i] || ''; });
+    dirty = false;
     updateRing();
+  }
+
+  function openEditor(dateKey) {
+    editingDate = dateKey;
+    document.getElementById('editor-date').textContent = prettyDate(dateKey);
+    updateStreakLine();
+    saveBtn.textContent = dateKey === todayKey() ? "Save today's page" : 'Save changes';
+    if (loaded) savedNote.textContent = '';
+    fillEditor();
     showView('editor');
   }
 
-  function save() {
-    const data = load();
+  async function save() {
     const entries = inputs.map(i => i.value.trim());
-    if (entries.every(e => e === '')) {
-      delete data[editingDate];
-    } else {
-      data[editingDate] = entries;
+    saveBtn.disabled = true;
+    savedNote.textContent = 'saving…';
+    try {
+      if (entries.every(e => e === '')) {
+        if (data[editingDate]) await deleteDoc(doc(db, 'days', editingDate));
+      } else {
+        await setDoc(doc(db, 'days', editingDate), { entries: entries, key: WRITE_KEY });
+      }
+      dirty = false;
+      savedNote.textContent = 'Saved! ✓';
+      setTimeout(() => { savedNote.textContent = ''; }, 2500);
+    } catch (e) {
+      savedNote.textContent = 'could not save — check your connection and try again';
+    } finally {
+      saveBtn.disabled = false;
     }
-    store(data);
-    savedNote.textContent = 'Saved! ✓';
-    const streak = calcStreak(data);
-    document.getElementById('streak-line').textContent =
-      streak > 0 ? '★ ' + streak + '-day streak ★' : 'start your streak today!';
-    setTimeout(() => { savedNote.textContent = ''; }, 2500);
   }
 
   function renderFlip() {
-    const data = load();
     const list = document.getElementById('flip-list');
     const keys = Object.keys(data).filter(k => data[k].some(s => s.trim() !== '')).sort().reverse();
     if (keys.length === 0) {
@@ -342,12 +368,39 @@
     if (which === 'flip') renderFlip();
   }
 
-  inputs.forEach(inp => inp.addEventListener('input', updateRing));
-  document.getElementById('save-btn').addEventListener('click', save);
+  inputs.forEach(inp => inp.addEventListener('input', () => { dirty = true; updateRing(); }));
+  saveBtn.addEventListener('click', save);
   document.getElementById('tab-today').addEventListener('click', () => openEditor(todayKey()));
   document.getElementById('tab-flip').addEventListener('click', () => showView('flip'));
 
   openEditor(todayKey());
+
+  // One-time move: if this browser still holds pages from the old
+  // browser-only version, upload them so nothing is lost.
+  async function migrateLocal() {
+    try {
+      const raw = localStorage.getItem('gratitudeDiary');
+      if (!raw) return;
+      const old = JSON.parse(raw);
+      for (const [date, entries] of Object.entries(old)) {
+        if (Array.isArray(entries) && entries.some(s => String(s).trim() !== '') && !data[date]) {
+          await setDoc(doc(db, 'days', date), { entries: entries, key: WRITE_KEY });
+        }
+      }
+      localStorage.removeItem('gratitudeDiary');
+    } catch (e) { /* keep the local copy; try again next visit */ }
+  }
+
+  onSnapshot(daysRef, (snap) => {
+    data = {};
+    snap.forEach(d => { data[d.id] = d.data().entries || []; });
+    if (!loaded) { loaded = true; savedNote.textContent = ''; migrateLocal(); }
+    updateStreakLine();
+    if (!dirty) fillEditor();
+    if (!document.getElementById('view-flip').classList.contains('hidden')) renderFlip();
+  }, () => {
+    savedNote.textContent = 'could not load — check your connection';
+  });
 </script>
 </body>
 </html>
