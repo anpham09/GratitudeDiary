@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gratitude Diary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --cream: #FFF8F0;
+    --ink: #5C3D2E;
+    --pink: #F9C6D8;
+    --pink-deep: #E85D8A;
+    --peach: #FFD9B8;
+    --mint: #C3E8D4;
+    --lavender: #DCCFF5;
+    --butter: #FFF1B8;
+    --card: #FFFFFF;
+  }
+  body {
+    font-family: 'Quicksand', sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(249,198,216,.35) 0 120px, transparent 121px),
+      radial-gradient(circle at 85% 20%, rgba(220,207,245,.4) 0 140px, transparent 141px),
+      radial-gradient(circle at 80% 85%, rgba(195,232,212,.4) 0 130px, transparent 131px),
+      radial-gradient(circle at 10% 80%, rgba(255,217,184,.4) 0 110px, transparent 111px),
+      var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 18px; }
+  h1 {
+    font-family: 'Gaegu', cursive;
+    font-size: 2.6rem;
+    color: var(--pink-deep);
+    text-shadow: 2px 2px 0 var(--pink);
+    letter-spacing: .5px;
+  }
+  .subtitle { font-weight: 600; color: #9A7B68; margin-top: 2px; }
+  .tabs { display: flex; gap: 10px; justify-content: center; margin: 18px 0; }
+  .tab {
+    font-family: 'Gaegu', cursive;
+    font-size: 1.15rem;
+    border: 2px dashed var(--pink-deep);
+    background: #fff;
+    color: var(--pink-deep);
+    padding: 6px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .tab.active { background: var(--pink-deep); color: #fff; border-style: solid; }
+  .card {
+    background: var(--card);
+    border-radius: 22px;
+    box-shadow: 0 6px 0 rgba(92,61,46,.08), 0 14px 28px rgba(92,61,46,.10);
+    padding: 26px 24px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute; top: 10px; left: 50%;
+    transform: translateX(-50%) rotate(-2deg);
+    width: 110px; height: 24px;
+    background: rgba(249,198,216,.75);
+    border-radius: 3px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .date-line {
+    font-family: 'Gaegu', cursive;
+    font-size: 1.5rem;
+    text-align: center;
+    margin: 8px 0 4px;
+  }
+  .streak {
+    text-align: center;
+    font-weight: 700;
+    color: #B08968;
+    font-size: .95rem;
+    margin-bottom: 14px;
+  }
+  .ring-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .ring { width: 72px; height: 72px; flex: none; }
+  .ring circle { fill: none; stroke-width: 8; }
+  .ring .track { stroke: #F3E6DA; }
+  .ring .prog { stroke: var(--pink-deep); stroke-linecap: round; transition: stroke-dashoffset .3s ease; }
+  .ring text { font-family: 'Gaegu', cursive; font-size: 20px; fill: var(--ink); }
+  .ring-msg { font-weight: 600; color: #9A7B68; }
+  .slot { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .slot .num {
+    font-family: 'Gaegu', cursive;
+    font-size: 1.3rem;
+    width: 34px; height: 34px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    color: var(--ink);
+  }
+  .slot:nth-child(1) .num { background: var(--pink); }
+  .slot:nth-child(2) .num { background: var(--peach); }
+  .slot:nth-child(3) .num { background: var(--butter); }
+  .slot:nth-child(4) .num { background: var(--mint); }
+  .slot:nth-child(5) .num { background: var(--lavender); }
+  .slot input {
+    flex: 1;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #5C3D2E;
+    caret-color: #E85D8A;
+    background: #FFFBF6;
+    border: 2px solid #F3E6DA;
+    border-radius: 14px;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color .15s ease;
+  }
+  .slot input:focus { border-color: var(--pink-deep); }
+  .save-btn {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    font-family: 'Gaegu', cursive;
+    font-size: 1.35rem;
+    background: var(--pink-deep);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #C2436F;
+    transition: transform .1s ease, box-shadow .1s ease;
+  }
+  .save-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #C2436F; }
+  .saved-note { text-align: center; font-weight: 700; color: #7FB069; margin-top: 12px; min-height: 1.2em; }
+  .month-title {
+    font-family: 'Gaegu', cursive;
+    font-size: 1.4rem;
+    color: var(--pink-deep);
+    margin: 20px 0 10px;
+  }
+  .month-title:first-child { margin-top: 4px; }
+  .day-card {
+    background: #FFFBF6;
+    border: 2px solid #F3E6DA;
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color .15s ease;
+  }
+  .day-card:hover { border-color: var(--pink); }
+  .day-card .d-date { font-family: 'Gaegu', cursive; font-size: 1.15rem; }
+  .day-card .d-count { font-weight: 700; color: #B08968; font-size: .85rem; }
+  .day-card ul { list-style: none; margin-top: 6px; }
+  .day-card li { font-weight: 500; padding: 2px 0; color: #7A5C4C; }
+  .empty-msg { text-align: center; font-weight: 600; color: #9A7B68; padding: 24px 0; }
+  .back-link {
+    background: none; border: none; cursor: pointer;
+    font-family: 'Gaegu', cursive; font-size: 1.1rem;
+    color: var(--pink-deep); margin-bottom: 8px;
+  }
+  .hidden { display: none; }
+  footer { text-align: center; margin-top: 22px; color: #C4A995; font-weight: 600; font-size: .85rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gratitude Diary</h1>
+    <div class="subtitle">five little thank-yous, every day</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-today">Today</button>
+    <button class="tab" id="tab-flip">Flip back</button>
+  </div>
+
+  <!-- Today / editor view -->
+  <section class="card" id="view-editor">
+    <div class="date-line" id="editor-date"></div>
+    <div class="streak" id="streak-line"></div>
+    <div class="ring-row">
+      <svg class="ring" viewBox="0 0 72 72">
+        <circle class="track" cx="36" cy="36" r="30"></circle>
+        <circle class="prog" id="ring-prog" cx="36" cy="36" r="30"
+                stroke-dasharray="188.5" stroke-dashoffset="188.5"
+                transform="rotate(-90 36 36)"></circle>
+        <text id="ring-text" x="36" y="43" text-anchor="middle">0/5</text>
+      </svg>
+      <div class="ring-msg" id="ring-msg">What made you smile today?</div>
+    </div>
+    <div id="slots">
+      <div class="slot"><span class="num">1</span><input type="text" autocomplete="off"></div>
+      <div class="slot"><span class="num">2</span><input type="text" autocomplete="off"></div>
+      <div class="slot"><span class="num">3</span><input type="text" autocomplete="off"></div>
+      <div class="slot"><span class="num">4</span><input type="text" autocomplete="off"></div>
+      <div class="slot"><span class="num">5</span><input type="text" autocomplete="off"></div>
+    </div>
+    <button class="save-btn" id="save-btn">Save today's page</button>
+    <div class="saved-note" id="saved-note"></div>
+  </section>
+
+  <!-- Flip back view -->
+  <section class="card hidden" id="view-flip">
+    <div id="flip-list"></div>
+  </section>
+
+  <footer>your pages are saved in this browser, just for you</footer>
+</div>
+
+<script>
+  const KEY = 'gratitudeDiary';
+  const inputs = Array.from(document.querySelectorAll('#slots input'));
+  const ringProg = document.getElementById('ring-prog');
+  const ringText = document.getElementById('ring-text');
+  const ringMsg = document.getElementById('ring-msg');
+  const savedNote = document.getElementById('saved-note');
+  const CIRC = 188.5;
+  let editingDate = todayKey();
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+  function store(data) { localStorage.setItem(KEY, JSON.stringify(data)); }
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayKey() { return keyOf(new Date()); }
+  function prettyDate(key) {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined,
+      { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }
+  function monthLabel(key) {
+    const [y, m] = key.split('-').map(Number);
+    return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  }
+
+  function filledCount() { return inputs.filter(i => i.value.trim() !== '').length; }
+
+  function updateRing() {
+    const n = filledCount();
+    ringProg.style.strokeDashoffset = CIRC - (CIRC * n / 5);
+    ringText.textContent = n + '/5';
+    const msgs = [
+      'What made you smile today?',
+      'One down, four to go!',
+      'Two! You are on a roll.',
+      'Three — more than halfway!',
+      'Almost there, just one more!',
+      'All five! What a lovely day.'
+    ];
+    ringMsg.textContent = msgs[n];
+  }
+
+  function calcStreak(data) {
+    let streak = 0;
+    const d = new Date();
+    if (!data[keyOf(d)]) d.setDate(d.getDate() - 1); // today not saved yet: start from yesterday
+    while (data[keyOf(d)] && data[keyOf(d)].some(s => s.trim() !== '')) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function openEditor(dateKey) {
+    editingDate = dateKey;
+    const data = load();
+    const entries = data[dateKey] || ['', '', '', '', ''];
+    inputs.forEach((inp, i) => { inp.value = entries[i] || ''; });
+    document.getElementById('editor-date').textContent = prettyDate(dateKey);
+    const streak = calcStreak(data);
+    document.getElementById('streak-line').textContent =
+      streak > 0 ? '★ ' + streak + '-day streak ★' : 'start your streak today!';
+    document.getElementById('save-btn').textContent =
+      dateKey === todayKey() ? "Save today's page" : 'Save changes';
+    savedNote.textContent = '';
+    updateRing();
+    showView('editor');
+  }
+
+  function save() {
+    const data = load();
+    const entries = inputs.map(i => i.value.trim());
+    if (entries.every(e => e === '')) {
+      delete data[editingDate];
+    } else {
+      data[editingDate] = entries;
+    }
+    store(data);
+    savedNote.textContent = 'Saved! ✓';
+    const streak = calcStreak(data);
+    document.getElementById('streak-line').textContent =
+      streak > 0 ? '★ ' + streak + '-day streak ★' : 'start your streak today!';
+    setTimeout(() => { savedNote.textContent = ''; }, 2500);
+  }
+
+  function renderFlip() {
+    const data = load();
+    const list = document.getElementById('flip-list');
+    const keys = Object.keys(data).filter(k => data[k].some(s => s.trim() !== '')).sort().reverse();
+    if (keys.length === 0) {
+      list.innerHTML = '<div class="empty-msg">No pages yet — write your first one today!</div>';
+      return;
+    }
+    let html = '';
+    let lastMonth = '';
+    for (const k of keys) {
+      const ml = monthLabel(k);
+      if (ml !== lastMonth) { html += '<div class="month-title">' + ml + '</div>'; lastMonth = ml; }
+      const items = data[k].filter(s => s.trim() !== '');
+      html += '<div class="day-card" data-date="' + k + '">' +
+        '<span class="d-date">' + prettyDate(k) + '</span> ' +
+        '<span class="d-count">· ' + items.length + '/5</span><ul>' +
+        items.map(s => '<li>♥ ' + escapeHtml(s) + '</li>').join('') +
+        '</ul></div>';
+    }
+    list.innerHTML = html;
+    list.querySelectorAll('.day-card').forEach(card => {
+      card.addEventListener('click', () => openEditor(card.dataset.date));
+    });
+  }
+
+  function escapeHtml(s) {
+    const div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+  }
+
+  function showView(which) {
+    document.getElementById('view-editor').classList.toggle('hidden', which !== 'editor');
+    document.getElementById('view-flip').classList.toggle('hidden', which !== 'flip');
+    document.getElementById('tab-today').classList.toggle('active', which === 'editor');
+    document.getElementById('tab-flip').classList.toggle('active', which === 'flip');
+    if (which === 'flip') renderFlip();
+  }
+
+  inputs.forEach(inp => inp.addEventListener('input', updateRing));
+  document.getElementById('save-btn').addEventListener('click', save);
+  document.getElementById('tab-today').addEventListener('click', () => openEditor(todayKey()));
+  document.getElementById('tab-flip').addEventListener('click', () => showView('flip'));
+
+  openEditor(todayKey());
+</script>
+</body>
+</html>
