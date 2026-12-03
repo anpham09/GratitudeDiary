@@ -167,10 +167,52 @@
   }
   .hidden { display: none; }
   footer { text-align: center; margin-top: 22px; color: #C4A995; font-weight: 600; font-size: .85rem; }
+  #lock-screen {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(249,198,216,.35) 0 120px, transparent 121px),
+      radial-gradient(circle at 85% 20%, rgba(220,207,245,.4) 0 140px, transparent 141px),
+      radial-gradient(circle at 80% 85%, rgba(195,232,212,.4) 0 130px, transparent 131px),
+      radial-gradient(circle at 10% 80%, rgba(255,217,184,.4) 0 110px, transparent 111px),
+      var(--cream);
+    padding: 20px;
+  }
+  .lock-card {
+    background: var(--card); border-radius: 22px;
+    box-shadow: 0 6px 0 rgba(92,61,46,.08), 0 14px 28px rgba(92,61,46,.10);
+    padding: 30px 26px; text-align: center; width: 100%; max-width: 360px;
+  }
+  .lock-sub { font-weight: 600; color: #9A7B68; margin: 4px 0 18px; }
+  #lock-input {
+    width: 100%; font-family: 'Quicksand', sans-serif; font-size: 1.05rem; font-weight: 600;
+    color: #5C3D2E; caret-color: #E85D8A; text-align: center;
+    background: #FFFBF6; border: 2px solid #F3E6DA; border-radius: 14px;
+    padding: 12px 14px; outline: none;
+  }
+  #lock-input:focus { border-color: var(--pink-deep); }
+  #lock-btn {
+    display: block; width: 100%; margin-top: 14px;
+    font-family: 'Gaegu', cursive; font-size: 1.3rem;
+    background: var(--pink-deep); color: #fff; border: none;
+    border-radius: 999px; padding: 11px; cursor: pointer;
+    box-shadow: 0 4px 0 #C2436F;
+  }
+  #lock-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #C2436F; }
+  #lock-error { font-weight: 700; color: #D9534F; margin-top: 12px; min-height: 1.2em; }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="lock-screen">
+  <div class="lock-card">
+    <h1>Gratitude Diary</h1>
+    <div class="lock-sub">this diary is private — enter the password</div>
+    <input type="password" id="lock-input" placeholder="password" autocomplete="off">
+    <button id="lock-btn">Open my diary</button>
+    <div id="lock-error"></div>
+  </div>
+</div>
+<div class="wrap" id="diary-wrap" style="display:none">
   <header>
     <h1>Gratitude Diary</h1>
     <div class="subtitle">five little thank-yous, every day</div>
@@ -213,6 +255,38 @@
 
   <footer>your pages sync across all your devices</footer>
 </div>
+
+<script>
+  (function () {
+    var PASSWORD = 'aaaa';
+    var lock = document.getElementById('lock-screen');
+    var wrap = document.getElementById('diary-wrap');
+    var input = document.getElementById('lock-input');
+    var btn = document.getElementById('lock-btn');
+    var err = document.getElementById('lock-error');
+    function unlock() {
+      lock.style.display = 'none';
+      wrap.style.display = '';
+    }
+    if (sessionStorage.getItem('diaryUnlocked') === '1') {
+      unlock();
+    } else {
+      input.focus();
+    }
+    function tryOpen() {
+      if (input.value === PASSWORD) {
+        sessionStorage.setItem('diaryUnlocked', '1');
+        unlock();
+      } else {
+        err.textContent = 'wrong password — try again';
+        input.value = '';
+        input.focus();
+      }
+    }
+    btn.addEventListener('click', tryOpen);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') tryOpen(); });
+  })();
+</script>
 
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
